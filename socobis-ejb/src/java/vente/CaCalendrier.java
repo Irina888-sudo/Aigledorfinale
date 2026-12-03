@@ -44,6 +44,7 @@ public class CaCalendrier {
         }
     }
 
+
     public int[] getJours() {
         return jours;
     }
@@ -51,7 +52,7 @@ public class CaCalendrier {
     public void setJours(int[] jours) {
         this.jours = jours;
     }
-
+``
     public String[] getListeDate() {
         return listeDate;
     }

@@ -97,4 +97,5 @@ public class CaJourDetailPourCalendrier extends ClassMAPTable {
     public void setNumerojoursemaine(int numerojoursemaine) {
         this.numerojoursemaine = numerojoursemaine;
     }
+    
 }
