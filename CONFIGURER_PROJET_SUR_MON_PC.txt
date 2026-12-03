@@ -1,0 +1,213 @@
+CONFIGURER UN PROJET JAVA RECUPERE D'UN AMI
+==========================================
+
+But : verifier et adapter les reglages propres a mon PC AVANT de lancer le projet.
+Ne pas copier les reglages personnels de mon ancien projet vers le nouveau sans verifier.
+
+
+1. CHOISIR LE BON DOSSIER DU PROJET
+-----------------------------------
+
+- Choisir une seule racine de projet et lancer toutes les commandes depuis cette racine.
+- Verifier le chemin avec PowerShell :
+      Get-Location
+- Dans ce depot, le projet racine est :
+      D:\Documents\GitHub\Aigledorfinale
+- Le sous-dossier "aigle-_-d_or" est un autre projet/version. Ne pas melanger ses fichiers,
+  ses JSP ou ses JAR avec ceux de la racine.
+- Verifier le nom du fichier de build utilise : build.xml, build-aigledor.xml, etc.
+  Ne lancer qu'un seul build cible a la fois.
+
+
+2. OUTILS ET VERSIONS
+---------------------
+
+Verifier les versions demandees par le projet (README, documentation, build.xml,
+nbproject/project.properties), puis configurer JAVA_HOME et ANT_HOME pour ces versions.
+
+Exemple utilise sur ce PC :
+      $env:JAVA_HOME = "D:\don't touch\jdk1.8.0_441"
+      $env:ANT_HOME = "D:\don't touch\apache-ant-1.10.14-bin\apache-ant-1.10.14"
+      $env:Path = "$env:JAVA_HOME\bin;$env:ANT_HOME\bin;$env:Path"
+
+Verifier :
+      java -version
+      javac -version
+      ant -version
+
+Ce projet compile en Java 8. Ne pas changer Java ou Ant au hasard : une version trop
+recente peut ne pas compiler un ancien projet.
+
+
+3. BASE DE DONNEES
+------------------
+
+Lire les reglages sources dans :
+      socobis-ejb\src\java\apj.properties
+
+Adapter selon le serveur de base installe sur ce PC :
+      apj.connection.driver
+      apj.connection.url
+      apj.connection.user
+      apj.connection.password
+
+Valeurs observees dans le projet actuel (a confirmer pour chaque nouveau projet) :
+      PostgreSQL
+      hote localhost, port 5432, base aigledor
+
+A faire :
+- Installer/demarrer le bon moteur de base de donnees.
+- Creer la base et importer le dump/schema et les donnees fournis par l'ami.
+- Verifier que le compte configure dans apj.properties peut se connecter.
+- Verifier les tables, vues et fonctions utilisees par les pages du projet.
+- Ne pas conclure que la base est correcte uniquement parce que PostgreSQL demarre.
+
+Exemple de verification PostgreSQL, a adapter :
+      psql -h localhost -p 5432 -U <utilisateur> -d <base>
+      SELECT to_regclass('<nom_vue_ou_table>');
+      SELECT COUNT(*) FROM <nom_vue_ou_table>;
+
+Ne pas enregistrer un vrai mot de passe dans un fichier partage ou dans Git.
+Ne pas modifier les fichiers generes pour changer les identifiants.
+
+
+4. CHEMIN DE DEPLOIEMENT WILDFLY
+--------------------------------
+
+Dans le build choisi, verifier la propriete "deploy.dir". Elle doit pointer vers :
+      <WILDFLY_HOME>\standalone\deployments
+
+Exemple de ce PC :
+      D:\don't touch\wildfly-10.1.0.Final\standalone\deployments
+
+Verifier aussi le nom du WAR deploye. Pour le build.xml racine actuel :
+      socobis.war
+L'URL correspondante est :
+      http://localhost:8080/socobis/
+Verifier que les ports necessaires sont libres et correspondent au serveur :
+      PostgreSQL 5432, WildFly HTTP 8080, WildFly management 9990
+
+Le nom du WAR determine le chemin web. Par exemple, aigledor.war donne normalement
+le contexte /aigledor, pas /socobis.
+
+Demarrer WildFly depuis son dossier bin avec standalone.bat. Attendre le message de
+demarrage complet avant d'ouvrir l'application. Pour l'arreter, preferer l'arret
+normal via jboss-cli ou Ctrl+C dans sa console et verifier que le processus est termine.
+
+
+5. AUTRES CHEMINS ET SERVICES A ADAPTER
+---------------------------------------
+
+Chercher les chemins absolus, adresses IP et ports dans les fichiers sources, notamment :
+
+- socobis-ejb\src\java\project.properties
+  Les URLs CDN de cet exemple utilisent des adresses IP privees (192.168.x.x) et
+  peuvent ne fonctionner que sur le reseau de l'entreprise. Adapter les URLs et le
+  dossier cdnPDF selon les services accessibles sur le PC.
+
+- socobis-ejb\src\java\utils\ConstanteAsync.java
+  Cet exemple contient des chemins Linux /home/... et un endpoint local sur le port
+  3000. Adapter ces chemins et demarrer le service associe uniquement si les fonctions
+  IA/async sont utilisees.
+
+- socobis-ejb\src\java\utils\ConstanteStation.java
+  Cet exemple contient un chemin de lecteur Z:. Adapter le chemin du fichier station
+  si cette fonction est necessaire.
+
+- socobis-ejb\src\java\vente\ExportPDFDirect.java
+  Cet exemple contient un chemin Linux vers un rapport Jasper. Adapter le chemin ou
+  utiliser une resolution de chemin relative au deploiement avant d'utiliser cette
+  fonction d'impression.
+
+Les connexions Oracle de synchronisation et les services OCR/ADK sont des dependances
+optionnelles selon les fonctionnalites utilisees. Un message ADK/OCR indisponible ne
+signifie pas automatiquement que PostgreSQL ou tout le site est en panne.
+
+
+6. FICHIERS LOCAUX D'IDE ET FICHIERS GENERES
+--------------------------------------------
+
+Fichiers sources a configurer :
+      socobis-ejb\src\java\apj.properties
+      socobis-ejb\src\java\project.properties
+      build.xml ou le build choisi
+      classes Java contenant des chemins absolus, si la fonctionnalite est utilisee
+
+Ne pas prendre comme source de configuration les copies generees dans :
+      build-file\socobis_jar\
+      build-file\socobis_war\
+      socobis-ejb\build\
+
+Le build recopie les proprietes sources vers les dossiers de build. Une modification
+faite seulement dans une copie generee peut disparaitre au prochain build.
+
+Les fichiers NetBeans dans nbproject\private contiennent souvent des chemins locaux.
+Reconfigurer le serveur dans l'IDE si necessaire, mais ne pas partager ces reglages
+personnels avec l'ami.
+
+
+7. CONSTRUIRE ET DEPLOYER SANS MELANGER LES PROJETS
+--------------------------------------------------
+
+Depuis la racine du projet choisi :
+      Set-Location "<CHEMIN_RACINE_DU_PROJET>"
+
+Pour ce depot, un ancien JAR EJB genere peut rester apres ant clean. Si le build le
+reutilise, supprimer uniquement ce JAR genere avant de reconstruire :
+      Remove-Item ".\build-file\ear\socobis-ejb.jar" -Force
+
+Puis lancer le build du projet choisi :
+      ant clean
+      ant -f build.xml
+
+Verifier dans la sortie Ant qu'il a compile les sources du bon dossier et deploye le
+WAR dans le WildFly attendu.
+
+Dans ce depot, le build.xml a la racine est le build local principal. Les autres scripts
+(build-aigledor.xml, build-aigledor-ia.xml, build-jenkins.xml) peuvent viser un autre
+deploiement ou un autre environnement : lire leur deploy.dir et leur nom de WAR avant
+de les lancer. Le build-aigledor-ia.xml contient notamment un chemin Linux.
+
+IMPORTANT : ce build copie des fichiers dans un WAR exploite. Une copie par-dessus un
+deploiement deja existant peut laisser d'anciens fichiers JSP ou JAR qui ne sont plus
+dans les sources. Lorsqu'on change de projet/version et que les deux utilisent le meme
+nom de WAR :
+- arreter WildFly ;
+- renommer le dossier de deploiement existant en sauvegarde (ne pas le supprimer) ;
+- construire/deployer le projet voulu ;
+- redemarrer WildFly.
+
+Ne jamais melanger le JSP d'une version et le JAR EJB d'une autre. Une erreur JSP disant
+qu'une methode Java est "undefined" indique souvent un JSP et une classe/JAR de versions
+incompatibles, pas un probleme de donnees.
+
+
+8. VERIFIER LA PAGE ET L'URL
+----------------------------
+
+- Utiliser l'URL correspondant au WAR deploye.
+- Acceder a une page qui existe dans les sources du projet choisi.
+- Si le menu ouvre une ancienne page, verifier sa route de menu et la remplacer par
+  celle qui existe dans la version choisie.
+- Exemple observe ici : ca-calendrier-v3.jsp appartient au sous-projet aigle-_-d_or ;
+  les pages hebdomadaires disponibles dans le projet racine sont ca-hebdomadaire.jsp
+  et ca-calendrier-v2.jsp.
+- Apres redeploiement, recharger le navigateur avec Ctrl+F5.
+- En cas d'ecran blanc, verifier l'URL exacte, les erreurs recentes dans
+  <WILDFLY_HOME>\standalone\log\server.log et la console reseau du navigateur.
+
+
+CHECKLIST RAPIDE AVANT CHAQUE LANCEMENT
+---------------------------------------
+
+[ ] Je suis dans la bonne racine du projet.
+[ ] J'utilise le JDK et Ant compatibles avec le projet.
+[ ] PostgreSQL/Oracle est demarre et la base du projet est importee.
+[ ] apj.properties contient l'URL, le compte et le mot de passe locaux corrects.
+[ ] Les vues/tables necessaires existent.
+[ ] deploy.dir cible le WildFly que je vais demarrer.
+[ ] Le nom du WAR correspond a l'URL que j'ouvre.
+[ ] Les endpoints CDN, fichiers locaux et services externes necessaires sont accessibles.
+[ ] Je n'ai pas melange les sources/JSP/JAR de deux versions.
+[ ] Si je change de projet partageant le meme WAR, l'ancien deploiement est sauvegarde
+    et remplace proprement.
